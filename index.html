@@ -444,6 +444,7 @@ const animate = MO ? MO.animate : null;
 const SPR = { type:"spring", stiffness:420, damping:26 };
 const EASE = [.22, .8, .24, 1];
 if (MO) document.documentElement.classList.add("mo");
+const after = (ctl, fn) => { const p = ctl && (ctl.finished || ctl); if (p && typeof p.then === "function") p.then(fn, fn); else fn(); };
 
 /* ================= Bahasa ================= */
 const I = {
@@ -470,7 +471,9 @@ id:{ navLive:"Pemantauan", navHist:"Riwayat", demo:"Mode demo", demoTip:"Jalanka
   viewNote:"Anda memantau dari jarak jauh. Perangkat ini tidak perlu terhubung ke alat.", leaveT:"Keluar dari pemantauan",
   s_net:"Menyambung ke server…", s_netFail:"Server tidak terjangkau", s_viewWait:"Menunggu siaran…", s_view:"Memantau live · {0}", s_viewOff:"Siaran berhenti", s_viewStale:"Sinyal siaran terputus",
   tShareOn:"Berbagi live dimulai. Salin tautannya.", tShareOff:"Berbagi dihentikan.", tNeedHttp:"Buka dari alamat https (mis. GitHub Pages) agar tautan bisa dipakai orang lain.",
-  tNoMqtt:"Tidak bisa menyambung ke server berbagi. Periksa internet lalu coba lagi.", tBadRoom:"Tautan atau kode tidak valid.", linkCopied:"Tautan disalin", tStopFirst:"Hentikan berbagi dulu." },
+  tNoMqtt:"Tidak bisa menyambung ke server berbagi. Periksa internet lalu coba lagi.", tBadRoom:"Tautan atau kode tidak valid.", linkCopied:"Tautan disalin", tStopFirst:"Hentikan berbagi dulu.",
+  warnIos:"iPhone dan iPad belum mendukung Web Bluetooth di browser mana pun. Untuk menyambung ke alat, buka halaman ini di aplikasi Bluefy atau pakai HP Android atau laptop. Memantau lewat tautan tetap bisa.",
+  tNoBtIos:"iPhone belum mendukung Bluetooth di Safari maupun Chrome. Buka halaman ini di aplikasi Bluefy, atau sambungkan alat lewat HP Android atau laptop." },
 en:{ navLive:"Live", navHist:"History", demo:"Demo mode", demoTip:"Run simulated data without a device", all:"All devices", allTip:"Show every nearby Bluetooth device", conn:"Connect", stop:"Stop",
   warn:"Web Bluetooth is not available in this view. Open this file directly in Chrome or Edge. Demo mode still works.",
   idle:"Not connected", s_conn:"Connected · {0}", s_demo:"Demo mode (simulated data)", s_lost:"Disconnected", s_demoStop:"Demo stopped", s_step:"Connecting: {0}", s_retry:"Retrying ({0}/3)…", s_sensor:"Sensor problem: {0}", s_fail:"Failed while {0}",
@@ -494,7 +497,9 @@ en:{ navLive:"Live", navHist:"History", demo:"Demo mode", demoTip:"Run simulated
   viewNote:"You are monitoring remotely. This device does not need to connect to the tracker.", leaveT:"Leave monitoring",
   s_net:"Connecting to server…", s_netFail:"Server unreachable", s_viewWait:"Waiting for broadcast…", s_view:"Watching live · {0}", s_viewOff:"Broadcast ended", s_viewStale:"Broadcast signal lost",
   tShareOn:"Live sharing started. Copy the link.", tShareOff:"Sharing stopped.", tNeedHttp:"Open this from an https address (e.g. GitHub Pages) so others can use the link.",
-  tNoMqtt:"Could not reach the sharing server. Check your internet and try again.", tBadRoom:"Invalid link or code.", linkCopied:"Link copied", tStopFirst:"Stop sharing first." }
+  tNoMqtt:"Could not reach the sharing server. Check your internet and try again.", tBadRoom:"Invalid link or code.", linkCopied:"Link copied", tStopFirst:"Stop sharing first.",
+  warnIos:"iPhone and iPad do not support Web Bluetooth in any browser. To connect to the device, open this page in the Bluefy app or use an Android phone or laptop. Monitoring through a link still works.",
+  tNoBtIos:"iPhone does not support Bluetooth in Safari or Chrome. Open this page in the Bluefy app, or connect the device from an Android phone or a laptop." }
 };
 let LANG = "id"; try { LANG = localStorage.getItem("rm_lang") || "id"; } catch {}
 const t = (k, ...a) => (I[LANG][k] ?? I.id[k] ?? k).replace(/\{(\d)\}/g, (_, i) => a[i]);
@@ -506,14 +511,16 @@ function toast(m, ms = 5500) {
   if (MO) {
     e.style.visibility = "visible";
     animate(e, { opacity:1, y:[-14, 0], scale:[.96, 1] }, SPR);
-    e._t = setTimeout(() => animate(e, { opacity:0, y:-10 }, { duration:.25 }).finished.then(() => { if (e._k === id) e.style.visibility = "hidden"; }), ms);
+    e._t = setTimeout(() => after(animate(e, { opacity:0, y:-10 }, { duration:.25 }), () => { if (e._k === id) e.style.visibility = "hidden"; }), ms);
   } else {
     e.style.visibility = "visible"; e.style.opacity = 1;
     e._t = setTimeout(() => { e.style.opacity = 0; e.style.visibility = "hidden"; }, ms);
   }
 }
-addEventListener("error", e => toast("Error: " + e.message));
-if (top !== self || !navigator.bluetooth) $("warn").hidden = false;
+let lastErr = "", lastErrAt = 0;
+addEventListener("error", e => { const m = e.message || "error", n = Date.now(); if (m === lastErr && n - lastErrAt < 15000) return; lastErr = m; lastErrAt = n; toast("Error: " + m); });
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (top !== self || !navigator.bluetooth) { $("warn").hidden = false; if (IOS) $("warn").dataset.i = "warnIos"; }
 function copyText(s) {
   const done = () => toast(t("copied"), 1800);
   const fb = () => { const a = document.createElement("textarea"); a.value = s; document.body.append(a); a.select(); try { document.execCommand("copy"); done(); } catch {} a.remove(); };
@@ -961,7 +968,7 @@ async function endLive() {
   ui(false); loadHistory();
 }
 async function connect(showAll) {
-  if (!navigator.bluetooth) return toast(t("tNoBt"));
+  if (!navigator.bluetooth) return toast(t(IOS ? "tNoBtIos" : "tNoBt"), 9000);
   let step = "step_pick";
   try {
     device = await navigator.bluetooth.requestDevice(showAll
@@ -1123,7 +1130,7 @@ $("events").addEventListener("pointerleave", () => { live.hl = null; live.over()
 function burst(el) {
   if (!MO) return;
   const s = document.createElement("span"); s.className = "burst"; el.append(s);
-  animate(s, { opacity:[.7, 0], scale:[1, 1.18] }, { duration:.55, ease:EASE }).finished.then(() => s.remove());
+  after(animate(s, { opacity:[.7, 0], scale:[1, 1.18] }, { duration:.55, ease:EASE }), () => s.remove());
 }
 const mark = () => { addEvent("manual", "manual", Math.abs(ema - 9.81), parseFloat($("vSpd").textContent) || 0); navigator.vibrate?.(25); burst($("btnMark")); };
 $("btnMark").onclick = mark;
