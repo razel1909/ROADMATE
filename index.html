@@ -256,7 +256,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
   .msg,.tf{white-space:normal;text-align:center;width:max-content;max-width:calc(100% - 84px);padding:8px 14px;font-size:12.5px}
 }
 /* ================= Bagikan & pantau jarak jauh ================= */
-body.viewer #btnDemo,body.viewer #btnAll,body.viewer #btnConn,body.viewer #btnDisc,body.viewer .panel-foot,body.viewer [data-tab="hist"]{display:none}
+body.viewer #btnDemo,body.viewer #btnAll,body.viewer #btnConn,body.viewer #btnDisc,body.viewer .panel-foot{display:none}
 body.viewer .thr input{pointer-events:none;opacity:.55}
 #btnShare{position:relative}
 #btnShare.live{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}
@@ -279,6 +279,20 @@ body.viewer .thr input{pointer-events:none;opacity:.55}
 .warnbox{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--warn) 11%,transparent);border:1px solid color-mix(in srgb,var(--warn) 30%,var(--line))}
 #shLinkRow{transition:opacity .25s}
 #shLinkRow.dim{opacity:.45}
+.chk{display:flex;gap:9px;align-items:center;font-size:13px;font-weight:600;cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:var(--brand);flex:none}
+/* legenda titik guncangan */
+.leg2{position:absolute;left:14px;top:14px;z-index:2;display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh);border-radius:999px;padding:7px 13px;font-size:12px;font-weight:600;pointer-events:none}
+.leg2 span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.leg2 i{width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);flex:none}
+@media (max-width:520px){.leg2{flex-direction:column;align-items:flex-start;gap:3px;border-radius:12px;padding:6px 10px;font-size:11px;left:10px;top:10px}}
+/* peta layar penuh */
+body.mapfs{overflow:hidden}
+.map.fsm{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;flex:none!important;margin:0!important;z-index:300!important;border-radius:0!important;border:0!important}
+.map.fsm .seg{top:calc(14px + env(safe-area-inset-top))}
+.map.fsm .zc{top:calc(64px + env(safe-area-inset-top))}
+.map.fsm .leg2{top:calc(14px + env(safe-area-inset-top))}
+@media (max-width:520px){.map.fsm .leg2{top:calc(10px + env(safe-area-inset-top))}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -311,6 +325,8 @@ body.viewer .thr input{pointer-events:none;opacity:.55}
   <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+  <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></symbol>
 </defs></svg>
 
 <header class="top" id="hdr">
@@ -407,6 +423,12 @@ body.viewer .thr input{pointer-events:none;opacity:.55}
       <p class="hint"><span data-i="shCodeL"></span> <b id="shCode"></b></p>
       <p class="hint warnbox" data-i="shWarn"></p>
     </div>
+    <div class="dsec" id="histSec">
+      <h4 data-i="hsH"></h4>
+      <p class="hint" data-i="hsLead"></p>
+      <label class="chk"><input type="checkbox" id="hsAuto"><span data-i="hsAuto"></span></label>
+      <div class="row"><button class="btn" id="hsUp"><svg class="ic"><use href="#i-dl"/></svg><span data-i="hsUp"></span></button><button class="btn dng" id="hsDel"><svg class="ic"><use href="#i-trash"/></svg><span data-i="hsDel"></span></button></div>
+    </div>
     <div class="dsec" id="joinSec">
       <h4 data-i="joinH"></h4>
       <p class="hint" data-i="joinLead"></p>
@@ -466,14 +488,19 @@ id:{ navLive:"Pemantauan", navHist:"Riwayat", demo:"Mode demo", demoTip:"Jalanka
   shTitle:"Bagikan & pantau", shLead:"Satu HP terhubung ke alat lewat Bluetooth. Perangkat lain bisa melihat lokasi dan titik rusak secara real time lewat tautan, tanpa Bluetooth.",
   shH:"Bagikan dari HP ini", shStart:"Mulai bagikan", shStop:"Hentikan", shOff:"Belum dibagikan", shOn:"Sedang dibagikan live", shRecon:"Menyambung ulang…", shCodeL:"Kode ruang:",
   shCopyT:"Salin tautan", shNativeT:"Bagikan lewat aplikasi lain",
-  shWarn:"Siapa pun yang punya tautan ini bisa melihat lokasi dan titik rusak Anda secara langsung. Hentikan berbagi setelah selesai. Data lewat broker MQTT publik tanpa akun.",
+  shWarn:"Siapa pun yang punya tautan atau kode ini bisa melihat lokasi dan titik rusak Anda secara langsung, dan riwayat yang diunggah. Hentikan berbagi setelah selesai. Data lewat broker MQTT publik tanpa akun.",
   joinH:"Pantau dari perangkat ini", joinLead:"Tempel tautan atau kode ruang dari HP yang sedang berbagi. Tidak perlu Bluetooth.", joinPh:"Tautan atau kode ruang", joinBtnT:"Pantau",
   viewNote:"Anda memantau dari jarak jauh. Perangkat ini tidak perlu terhubung ke alat.", leaveT:"Keluar dari pemantauan",
   s_net:"Menyambung ke server…", s_netFail:"Server tidak terjangkau", s_viewWait:"Menunggu siaran…", s_view:"Memantau live · {0}", s_viewOff:"Siaran berhenti", s_viewStale:"Sinyal siaran terputus",
   tShareOn:"Berbagi live dimulai. Salin tautannya.", tShareOff:"Berbagi dihentikan.", tNeedHttp:"Buka dari alamat https (mis. GitHub Pages) agar tautan bisa dipakai orang lain.",
   tNoMqtt:"Tidak bisa menyambung ke server berbagi. Periksa internet lalu coba lagi.", tBadRoom:"Tautan atau kode tidak valid.", linkCopied:"Tautan disalin", tStopFirst:"Hentikan berbagi dulu.",
   warnIos:"iPhone dan iPad belum mendukung Web Bluetooth di browser mana pun. Untuk menyambung ke alat, buka halaman ini di aplikasi Bluefy atau pakai HP Android atau laptop. Memantau lewat tautan tetap bisa.",
-  tNoBtIos:"iPhone belum mendukung Bluetooth di Safari maupun Chrome. Buka halaman ini di aplikasi Bluefy, atau sambungkan alat lewat HP Android atau laptop." },
+  tNoBtIos:"iPhone belum mendukung Bluetooth di Safari maupun Chrome. Buka halaman ini di aplikasi Bluefy, atau sambungkan alat lewat HP Android atau laptop.",
+  fs:"Layar penuh", fsOff:"Keluar layar penuh",
+  hsH:"Riwayat online", hsLead:"Jalur dan titik rusak tiap perjalanan disimpan di room ini, sehingga bisa dilihat dari perangkat lain dengan kode room walau berbagi live mati. Data sensor mentah tetap hanya di HP ini.",
+  hsAuto:"Unggah riwayat otomatis saat sesi selesai", hsUp:"Unggah riwayat sekarang", hsDel:"Hapus riwayat online",
+  tHsUp:"{0} riwayat diunggah.", tHsNone:"Tidak ada riwayat yang bisa diunggah.", tHsDel:"Riwayat online dihapus.", hsDelAsk:"Hapus semua riwayat online di room ini? Data di HP ini tidak terhapus.",
+  remEmpty:"Belum ada riwayat di room ini. Di HP yang terhubung ke alat, buka Bagikan lalu tekan Unggah riwayat sekarang.", remNote:"Riwayat online berisi jalur dan titik rusak." },
 en:{ navLive:"Live", navHist:"History", demo:"Demo mode", demoTip:"Run simulated data without a device", all:"All devices", allTip:"Show every nearby Bluetooth device", conn:"Connect", stop:"Stop",
   warn:"Web Bluetooth is not available in this view. Open this file directly in Chrome or Edge. Demo mode still works.",
   idle:"Not connected", s_conn:"Connected · {0}", s_demo:"Demo mode (simulated data)", s_lost:"Disconnected", s_demoStop:"Demo stopped", s_step:"Connecting: {0}", s_retry:"Retrying ({0}/3)…", s_sensor:"Sensor problem: {0}", s_fail:"Failed while {0}",
@@ -492,14 +519,19 @@ en:{ navLive:"Live", navHist:"History", demo:"Demo mode", demoTip:"Run simulated
   shTitle:"Share & monitor", shLead:"One phone connects to the device over Bluetooth. Other devices can watch location and damage points in real time through a link, with no Bluetooth.",
   shH:"Share from this phone", shStart:"Start sharing", shStop:"Stop", shOff:"Not shared", shOn:"Sharing live", shRecon:"Reconnecting…", shCodeL:"Room code:",
   shCopyT:"Copy link", shNativeT:"Share via another app",
-  shWarn:"Anyone with this link can see your location and damage points live. Stop sharing when you are done. Data goes through a public MQTT broker, no account needed.",
+  shWarn:"Anyone with this link or code can see your location and damage points live, plus any uploaded history. Stop sharing when you are done. Data goes through a public MQTT broker, no account needed.",
   joinH:"Monitor from this device", joinLead:"Paste the link or room code from the phone that is sharing. No Bluetooth needed.", joinPh:"Link or room code", joinBtnT:"Monitor",
   viewNote:"You are monitoring remotely. This device does not need to connect to the tracker.", leaveT:"Leave monitoring",
   s_net:"Connecting to server…", s_netFail:"Server unreachable", s_viewWait:"Waiting for broadcast…", s_view:"Watching live · {0}", s_viewOff:"Broadcast ended", s_viewStale:"Broadcast signal lost",
   tShareOn:"Live sharing started. Copy the link.", tShareOff:"Sharing stopped.", tNeedHttp:"Open this from an https address (e.g. GitHub Pages) so others can use the link.",
   tNoMqtt:"Could not reach the sharing server. Check your internet and try again.", tBadRoom:"Invalid link or code.", linkCopied:"Link copied", tStopFirst:"Stop sharing first.",
   warnIos:"iPhone and iPad do not support Web Bluetooth in any browser. To connect to the device, open this page in the Bluefy app or use an Android phone or laptop. Monitoring through a link still works.",
-  tNoBtIos:"iPhone does not support Bluetooth in Safari or Chrome. Open this page in the Bluefy app, or connect the device from an Android phone or a laptop." }
+  tNoBtIos:"iPhone does not support Bluetooth in Safari or Chrome. Open this page in the Bluefy app, or connect the device from an Android phone or a laptop.",
+  fs:"Full screen", fsOff:"Exit full screen",
+  hsH:"Online history", hsLead:"The route and damage points of each trip are kept in this room, so other devices can view them with the room code even when live sharing is off. Raw sensor data stays on this phone only.",
+  hsAuto:"Upload history automatically when a session ends", hsUp:"Upload history now", hsDel:"Delete online history",
+  tHsUp:"{0} sessions uploaded.", tHsNone:"No history available to upload.", tHsDel:"Online history deleted.", hsDelAsk:"Delete all online history in this room? Data on this phone is kept.",
+  remEmpty:"No history in this room yet. On the phone connected to the device, open Share and tap Upload history now.", remNote:"Online history holds routes and damage points." }
 };
 let LANG = "id"; try { LANG = localStorage.getItem("rm_lang") || "id"; } catch {}
 const t = (k, ...a) => (I[LANG][k] ?? I.id[k] ?? k).replace(/\{(\d)\}/g, (_, i) => a[i]);
@@ -544,7 +576,8 @@ function makeMap(box, msgKey) {
   box.prepend(hit); box.prepend(pan);
   box.insertAdjacentHTML("beforeend", `
     <div class="seg"><button data-l="street" class="on">${ic("map")}<span data-i="street"></span></button><button data-l="sat">${ic("globe")}<span data-i="sat"></span></button></div>
-    <div class="zc"><button class="mb2" data-z="1" data-t="zoomIn">${ic("plus")}</button><button class="mb2" data-z="-1" data-t="zoomOut">${ic("minus")}</button><button class="mb2 fol on" data-t="follow">${ic("loc")}</button></div>
+    <div class="zc"><button class="mb2" data-z="1" data-t="zoomIn">${ic("plus")}</button><button class="mb2" data-z="-1" data-t="zoomOut">${ic("minus")}</button><button class="mb2 fol on" data-t="follow">${ic("loc")}</button><button class="mb2 fs" data-t="fs">${ic("expand")}</button></div>
+    <div class="leg2"><span><i style="background:${COL.sedang}"></i><span data-i="sev_sedang"></span></span><span><i style="background:${COL.berat}"></i><span data-i="sev_berat"></span></span><span><i style="background:${COL.manual}"></i><span data-i="manual"></span></span></div>
     <div class="pos" hidden></div><div class="pop" hidden></div><div class="tip"></div>
     <div class="scale"><i></i><span></span></div><div class="msg" hidden></div><div class="tf" hidden></div><span class="attr"></span>`);
   const ctxT = cvT.getContext("2d", { alpha:false }), ctxO = cvO.getContext("2d");
@@ -789,6 +822,16 @@ function makeMap(box, msgKey) {
   folBtn.onclick = () => { M.setFollow(!M.follow); if (M.follow && M.pos) { tgt = M.pos; if (!fRaf) fRaf = requestAnimationFrame(followLoop); } };
   chip.onclick = e => { if (e.target.tagName === "SPAN") copyText(chip.dataset.c); };
   pop.onclick = e => { const b = e.target.closest("[data-c]"); if (b) copyText(b.dataset.c); };
+  const fsBtn = q(".fs");
+  M.setFs = on => {
+    box.classList.toggle("fsm", on); document.body.classList.toggle("mapfs", on);
+    const stg = box.closest(".stage"); if (on && stg) stg.style.transform = "none";   // transform di leluhur akan membatasi position:fixed
+    fsBtn.dataset.t = on ? "fsOff" : "fs"; fsBtn.title = t(fsBtn.dataset.t); fsBtn.setAttribute("aria-label", fsBtn.title);
+    fsBtn.innerHTML = ic(on ? "shrink" : "expand"); fsBtn.classList.toggle("on", on);
+    if (lenis) on ? lenis.stop() : lenis.start();
+    pop.hidden = true; M.draw();
+  };
+  fsBtn.onclick = () => M.setFs(!box.classList.contains("fsm"));
 
   const ptr = new Map(); let moved = 0, pinch0 = null, vel = { x:0, y:0, t:0 };
   const hitAt = (mx, my, r) => {
@@ -966,6 +1009,7 @@ async function endLive() {
   const s = sess; sess = null; wchr = null; bcast.end();
   await flush(); s.end = Date.now(); await put("sessions", s);
   ui(false); loadHistory();
+  if (autoSync()) pushHistory([s]).catch(() => {});
 }
 async function connect(showAll) {
   if (!navigator.bluetooth) return toast(t(IOS ? "tNoBtIos" : "tNoBt"), 9000);
@@ -1134,6 +1178,7 @@ function burst(el) {
 }
 const mark = () => { addEvent("manual", "manual", Math.abs(ema - 9.81), parseFloat($("vSpd").textContent) || 0); navigator.vibrate?.(25); burst($("btnMark")); };
 $("btnMark").onclick = mark;
+addEventListener("keydown", e => { if (e.key === "Escape") maps.forEach(m => { if (m.setFs && document.body.classList.contains("mapfs")) m.setFs(false); }); });
 addEventListener("keydown", e => { if (e.code === "Space" && sess && !/BUTTON|INPUT|A/.test(e.target.tagName)) { e.preventDefault(); mark(); } });
 const fillThr = () => { const r = $("thr"); r.style.setProperty("--p", (r.value - r.min) / (r.max - r.min) * 100 + "%"); };
 $("thr").oninput = e => { $("thrVal").textContent = (+e.target.value).toFixed(1) + " m/s²"; fillThr(); };
@@ -1142,8 +1187,36 @@ fillThr();
 /* ================= Riwayat ================= */
 const fmtDur = ms => { const s = Math.round(ms / 1000); return s >= 60 ? Math.floor(s / 60) + " " + t("min") + " " + s % 60 + " " + t("sec") : s + " " + t("sec"); };
 let selSess = null;
+function renderRemote() {
+  const list = [...viewer.hist.values()].sort((a, b) => b.s - a.s);
+  $("sessList").innerHTML = `<div class="sec-h"><span>${t("sessions")}</span><span class="badge">${list.length}</span></div>` + (list.length ? list.map(s => `<div class="sx${s.sid === selSess ? " sel" : ""}" data-sid="${esc(s.sid)}">
+    <div><strong>${new Date(s.s).toLocaleString(loc(), { dateStyle:"medium", timeStyle:"short" })}</strong>
+    <p>${s.e ? fmtDur(s.e - s.s) : t("unfinished")} · ${s.tr.length} GPS · ${s.pts.length} ${t("bad")}</p></div>
+    <div class="r"><button class="btn sm pri" data-a="show">${ic("route")}${t("show")}</button>
+    <button class="btn sm" data-a="csv">${ic("dl")}CSV</button><button class="btn sm" data-a="xls">${ic("dl")}Excel</button></div></div>`).join("")
+    : `<div class="empty">${ic("clock")}<span>${t("remEmpty")}</span></div>`);
+  $("sessList").querySelectorAll(".sx").forEach(el => reveal(el));
+  if (selSess && viewer.hist.has(selSess)) { /* biarkan peta apa adanya */ }
+}
+function showRemote(m) {
+  hist.track = m.tr.map(p => [p[0], p[1]]);
+  hist.evs = m.pts.filter(k => k[1] != null).map(k => { const e = fromPk(k, m.sid); return { lat:e.lat, lon:e.lon, color:COL[e.type === "manual" ? "manual" : e.sev], text:evText(e) }; });
+  hist.pos = null; hist.setChip(null); hist.msgKey = "noloc";
+  hist.fit(hist.track.concat(hist.evs.map(e => [e.lat, e.lon])));
+}
+function remoteClick(e, row) {
+  const b = e.target.closest("button[data-a]"), sid = row.dataset.sid, a = b ? b.dataset.a : "show", m = viewer.hist.get(sid);
+  if (!m) return;
+  if (a === "show") {
+    selSess = sid; showRemote(m);
+    document.querySelectorAll("#sessList .sx").forEach(x => x.classList.toggle("sel", x.dataset.sid === sid));
+    if (matchMedia("(max-width:900px)").matches) scrollToY(0);
+  }
+  if (a === "csv" || a === "xls") { exportRemote(m, a); toast(t("exported"), 1800); }
+}
 async function loadHistory() {
-  const list = (await all("sessions")).sort((a, b) => b.start - a.start);
+  if (viewer.on) return renderRemote();
+  const list =(await all("sessions")).sort((a, b) => b.start - a.start);
   $("sessList").innerHTML = `<div class="sec-h"><span>${t("sessions")}</span><span class="badge">${list.length}</span></div>` + (list.length ? list.map(s => `<div class="sx${s.id === selSess ? " sel" : ""}" data-id="${s.id}">
     <div><strong>${new Date(s.start).toLocaleString(loc(), { dateStyle:"medium", timeStyle:"short" })}</strong>
     <p>${s.end ? fmtDur(s.end - s.start) : t("unfinished")} · ${s.samples} ${t("samples")} · ${s.events} ${t("bad")}</p></div>
@@ -1155,11 +1228,16 @@ async function loadHistory() {
 }
 $("sessList").onclick = async e => {
   const row = e.target.closest(".sx"); if (!row) return;
+  if (viewer.on) return remoteClick(e, row);
   const b = e.target.closest("button[data-a]"), id = +row.dataset.id, a = b ? b.dataset.a : "show";
   if (a === "show") { selSess = id; await showSession(id); document.querySelectorAll("#sessList .sx").forEach(x => x.classList.toggle("sel", +x.dataset.id === id)); if (matchMedia("(max-width:900px)").matches) scrollToY(0); }
   if (a === "csv") { exportCSV(id); toast(t("exported"), 1800); }
   if (a === "xls") { exportXLS(id); toast(t("exported"), 1800); }
-  if (a === "del" && confirm(t("delAsk"))) { await delSession(id); if (selSess === id) selSess = null; loadHistory(); }
+  if (a === "del" && confirm(t("delAsk"))) {
+    const so = (await all("sessions")).find(x => x.id === id);
+    await delSession(id); if (selSess === id) selSess = null; loadHistory();
+    if (so && upGet().has(sidOf(so))) clearRemote([sidOf(so)]).catch(() => {});
+  }
 };
 async function showSession(id) {
   const [S, E] = await Promise.all([bySid("samples", id), bySid("events", id)]);
@@ -1181,13 +1259,24 @@ async function exportCSV(id) {
   save(new Blob([csv([HEAD, ...S.map(row)])], { type:"text/csv" }), `roadmate-${id}-data.csv`);
   save(new Blob([csv([EH, ...E.map(erow)])], { type:"text/csv" }), `roadmate-${id}-damage-points.csv`);
 }
-const esc = v => String(v).replace(/[&<>]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;" }[c]));
+const esc = v => String(v).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 const sheet = (name, rows) => `<Worksheet ss:Name="${name}"><Table>${rows.map(r => "<Row>" + r.map(v => v == null ? "<Cell/>"
   : `<Cell><Data ss:Type="${typeof v === "number" ? "Number" : "String"}">${esc(v)}</Data></Cell>`).join("") + "</Row>").join("")}</Table></Worksheet>`;
 async function exportXLS(id) {
   const [S, E] = await Promise.all([bySid("samples", id), bySid("events", id)]);
   const xml = `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">${sheet("Sensor data", [HEAD, ...S.map(row)])}${sheet("Damage points", [EH, ...E.map(erow)])}</Workbook>`;
   save(new Blob([xml], { type:"application/vnd.ms-excel" }), `roadmate-${id}.xls`);
+}
+function exportRemote(m, kind) {
+  const ev = m.pts.map(k => fromPk(k, m.sid)), RH = ["urutan", "lat", "lon"], rr = m.tr.map((p, i) => [i + 1, p[0], p[1]]);
+  const name = `roadmate-${fmtRoom(viewer.room)}-${new Date(m.s).toISOString().slice(0, 16).replace(/[:T]/g, "-")}`;
+  if (kind === "csv") {
+    save(new Blob([csv([RH, ...rr])], { type:"text/csv" }), name + "-route.csv");
+    save(new Blob([csv([EH, ...ev.map(erow)])], { type:"text/csv" }), name + "-damage-points.csv");
+  } else {
+    const xml = `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">${sheet("Route", [RH, ...rr])}${sheet("Damage points", [EH, ...ev.map(erow)])}</Workbook>`;
+    save(new Blob([xml], { type:"application/vnd.ms-excel" }), name + ".xls");
+  }
 }
 
 /* ================= Scroll halus (Lenis) + muncul saat digulir (Motion) ================= */
@@ -1352,9 +1441,59 @@ const sevCode = e => e.type === "manual" ? 2 : e.sev === "berat" ? 1 : 0;
 const pk = e => [e.t, e.lat == null ? null : +e.lat.toFixed(6), e.lon == null ? null : +e.lon.toFixed(6), sevCode(e), +e.dev.toFixed(2), Math.round(e.spd || 0)];
 const fromPk = (k, sid) => ({ sid, t:k[0], lat:k[1], lon:k[2], type:k[3] === 2 ? "manual" : "auto", sev:k[3] === 1 ? "berat" : k[3] === 2 ? "manual" : "sedang", dev:k[4], spd:k[5] });
 
+/* ---- riwayat online: jalur + titik rusak disimpan retained di room (topik rm1/ROOM/h/SID) ---- */
+const autoSync = () => { try { return localStorage.getItem("rm_auto") !== "0"; } catch { return true; } };
+const sidOf = s => s.id + "_" + s.start.toString(36);
+function thin(a, max) {
+  if (a.length <= max) return a;
+  const k = Math.ceil(a.length / max), o = a.filter((_, i) => i % k === 0);
+  if (o[o.length - 1] !== a[a.length - 1]) o.push(a[a.length - 1]);
+  return o;
+}
+const upGet = () => { try { return new Set(JSON.parse(localStorage.getItem("rm_up") || "[]")); } catch { return new Set(); } };
+const upSave = set => { try { localStorage.setItem("rm_up", JSON.stringify([...set].slice(-300))); } catch {} };
+async function buildHist(s) {
+  const [S, E] = await Promise.all([bySid("samples", s.id), bySid("events", s.id)]);
+  let last = null; const fixes = [];
+  for (const x of S) {
+    if (!x.fix || x.lat == null) continue;
+    if (last && Math.abs(x.lat - last[0]) + Math.abs(x.lon - last[1]) < 2.5e-5) continue;
+    last = [x.lat, x.lon]; fixes.push([+x.lat.toFixed(6), +x.lon.toFixed(6)]);
+  }
+  const pts = E.sort((a, b) => a.t - b.t).slice(-400).map(pk);
+  return { v:1, sid:sidOf(s), s:s.start, e:s.end || null, n:s.samples, tr:thin(fixes, 700), pts };
+}
+async function histConn() {
+  if (bcast.on && bcast.c && bcast.c.connected) return { c:bcast.c, room:bcast.room, temp:false };
+  const room = getRoom(); return { c:await openBroker("hist", room), room, temp:true };
+}
+const pubAll = (c, items) => Promise.race([
+  Promise.all(items.map(([topic, payload]) => new Promise(res => c.publish(topic, payload, { qos:1, retain:true }, () => res())))),
+  new Promise(res => setTimeout(res, 9000))
+]);
+async function pushHistory(sessions) {
+  const list = [];
+  for (const s of sessions) { const h = await buildHist(s); if (h.tr.length || h.pts.length) list.push(h); }
+  if (!list.length) return 0;
+  const { c, room, temp } = await histConn();
+  try { await pubAll(c, list.map(h => [rmT(room, "h/" + h.sid), JSON.stringify(h)])); }
+  finally { if (temp) try { c.end(); } catch {} }
+  const up = upGet(); list.forEach(h => up.add(h.sid)); upSave(up);
+  return list.length;
+}
+async function clearRemote(sids) {
+  if (!sids) { sids = new Set(upGet()); for (const s of await all("sessions")) sids.add(sidOf(s)); sids = [...sids]; }
+  if (!sids.length) return;
+  const { c, room, temp } = await histConn();
+  try { await pubAll(c, sids.map(sid => [rmT(room, "h/" + sid), ""])); }
+  finally { if (temp) try { c.end(); } catch {} }
+  const up = upGet(); sids.forEach(x => up.delete(x)); upSave(up);
+}
+
 /* ---- pengirim (HP yang tersambung ke alat) ---- */
 const bcast = {
-  c:null, room:null, on:false, sid:null, lastSend:0, trail:[], pts:[], last:null, dirty:false, snapAt:0, snapT:0,
+  c:null, room:null, on:false, sid:null, lastSend:0, trail:[], pts:[], last:null, dirty:false, snapAt:0, snapT:0, hAt:-1e9, sref:null,
+  histMem(r, e) { return { v:1, sid:this.sid, s:r.start, e, n:r.samples, tr:thin(this.trail, 700), pts:this.pts.slice(-400) }; },
   pub(k, obj, retain = false) { if (this.c && this.c.connected) this.c.publish(rmT(this.room, k), JSON.stringify(obj), { qos:0, retain }); },
   async start() {
     this.room = getRoom();
@@ -1374,13 +1513,18 @@ const bcast = {
   },
   begin() {                                              // sesi baru (atau berbagi dimulai di tengah sesi)
     if (!this.on || !sess) return;
-    this.sid = sess.id + "_" + sess.start.toString(36);
+    this.sid = sess.id + "_" + sess.start.toString(36); this.sref = sess; this.hAt = -1e9;
     this.trail = []; this.pts = []; this.last = null;
     for (const p of live.track) this.addTrail(p);
     for (const e of [...evs].reverse()) this.pts.push(pk(e));
     this.snap();
   },
-  end() { if (!this.on || !this.sid) return; this.pub("s", { v:1, sid:this.sid, on:0 }, true); this.snap(); this.sid = null; },
+  end() {
+    if (!this.on || !this.sid) return;
+    this.pub("s", { v:1, sid:this.sid, on:0 }, true);
+    if (this.sref) this.pub("h/" + this.sid, this.histMem(this.sref, Date.now()), true);   // riwayat final dari memori; versi lengkap menyusul dari IndexedDB
+    this.sref = null; this.snap(); this.sid = null;
+  },
   addTrail(p) {
     const L = this.last; if (L && Math.abs(p[0] - L[0]) + Math.abs(p[1] - L[1]) < 2.5e-5) return;   // lewati titik <~3 m
     this.trail.push([+p[0].toFixed(6), +p[1].toFixed(6)]); this.last = p; this.dirty = true;
@@ -1399,27 +1543,43 @@ const bcast = {
     const k = pk(e); this.pts.push(k); this.pub("p", { sid:this.sid, k });
     clearTimeout(this.snapT); this.snapT = setTimeout(() => this.snap(), 800);
   },
-  snap() { if (!this.on || !this.sid) return; this.snapAt = performance.now(); this.dirty = false; this.pub("all", { v:1, sid:this.sid, pts:this.pts.slice(-300), trail:this.trail }, true); }
+  snap() {
+    if (!this.on || !this.sid) return;
+    const now = performance.now(); this.snapAt = now; this.dirty = false;
+    this.pub("all", { v:1, sid:this.sid, pts:this.pts.slice(-300), trail:this.trail }, true);
+    if (this.sref && now - this.hAt > 30000) { this.hAt = now; this.pub("h/" + this.sid, this.histMem(this.sref, null), true); }
+  }
 };
 
 /* ---- penerima (perangkat pemantau, tanpa Bluetooth) ---- */
 const viewer = {
-  c:null, room:null, sid:null, seen:new Set(), stamps:[], last:0, on:false,
+  c:null, room:null, sid:null, seen:new Set(), stamps:[], last:0, on:false, hist:new Map(), hT:0,
   async start(room) {
     this.room = room; this.on = true; document.body.classList.add("viewer"); setStatus("s_net");
     let c; try { c = await openBroker("sub", room); } catch { setStatus("s_netFail", "err"); return; }
     this.c = c; c.on("error", () => {});
-    c.subscribe([rmT(room, "s"), rmT(room, "p"), rmT(room, "all")], { qos:0 });
-    c.on("connect", () => { c.subscribe([rmT(room, "s"), rmT(room, "p"), rmT(room, "all")], { qos:0 }); if (!this.sid) setStatus("s_viewWait"); });
+    const topics = [rmT(room, "s"), rmT(room, "p"), rmT(room, "all"), rmT(room, "h/+")];
+    c.subscribe(topics, { qos:0 });
+    c.on("connect", () => { c.subscribe(topics, { qos:0 }); if (!this.sid) setStatus("s_viewWait"); });
     c.on("close", () => setStatus("s_net"));
     c.on("message", (topic, payload) => {
-      const k = topic.split("/").pop();
-      if (!payload || !payload.length) { if (k === "s") setStatus("s_viewOff", "err"); return; }
+      const parts = topic.split("/"), k = parts[2];
+      if (!payload || !payload.length) {
+        if (k === "s") setStatus("s_viewOff", "err");
+        else if (k === "h" && this.hist.delete(parts[3])) this.hRefresh();
+        return;
+      }
       let m; try { m = JSON.parse(new TextDecoder().decode(payload)); } catch { return; }
-      if (k === "s") this.onState(m); else if (k === "p") this.onPoint(m); else if (k === "all") this.onSnap(m);
+      if (k === "s") this.onState(m); else if (k === "p") this.onPoint(m); else if (k === "all") this.onSnap(m); else if (k === "h") this.onHist(m, parts[3]);
     });
     setStatus("s_viewWait");
     setInterval(() => { if (this.sid && st.k === "s_view" && Date.now() - this.last > 12000) setStatus("s_viewStale", "err"); }, 3000);
+  },
+  hRefresh() { clearTimeout(this.hT); this.hT = setTimeout(() => { if (curTab === "hist") loadHistory(); }, 250); },
+  onHist(m, sid) {
+    if (!m || m.v !== 1 || !sid || typeof m.s !== "number" || !Array.isArray(m.tr || [])) return;
+    m.tr = m.tr || []; m.pts = m.pts || [];
+    this.hist.set(sid, m); this.hRefresh();
   },
   reset(sid) {
     this.sid = sid; this.seen.clear(); evs = []; lastLL = null;
@@ -1479,7 +1639,8 @@ function shareUi() {
   $("shLinkRow").classList.toggle("dim", !on);
   $("shNative").hidden = !navigator.share;
   $("joinIn").placeholder = t("joinPh");
-  $("shSec").hidden = isView(); $("joinSec").hidden = isView(); $("leaveSec").hidden = !isView();
+  $("shSec").hidden = isView(); $("joinSec").hidden = isView(); $("leaveSec").hidden = !isView(); $("histSec").hidden = isView();
+  $("hsAuto").checked = autoSync();
 }
 function copyLink() {
   const s = $("shLink").value, done = () => toast(t("linkCopied"), 1800);
@@ -1507,6 +1668,21 @@ $("shToggle").onclick = async () => {
   b.disabled = false; shareUi();
 };
 $("shCopy").onclick = copyLink;
+$("hsAuto").onchange = e => { try { localStorage.setItem("rm_auto", e.target.checked ? "1" : "0"); } catch {} };
+$("hsUp").onclick = async () => {
+  const b = $("hsUp"); b.disabled = true;
+  try {
+    const list = (await all("sessions")).sort((a, c) => c.start - a.start).slice(0, 30);
+    const n = await pushHistory(list); toast(n ? t("tHsUp", n) : t("tHsNone"), 4000);
+  } catch { toast(t("tNoMqtt"), 7000); }
+  b.disabled = false;
+};
+$("hsDel").onclick = async () => {
+  if (!confirm(t("hsDelAsk"))) return;
+  const b = $("hsDel"); b.disabled = true;
+  try { await clearRemote(); toast(t("tHsDel"), 3500); } catch { toast(t("tNoMqtt"), 7000); }
+  b.disabled = false;
+};
 $("shLink").onclick = e => e.target.select();
 $("shNative").onclick = () => navigator.share({ title:"ROADMATE", url:$("shLink").value }).catch(() => {});
 $("joinBtn").onclick = () => {
